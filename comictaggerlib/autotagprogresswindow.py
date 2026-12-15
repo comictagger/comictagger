@@ -85,11 +85,11 @@ class AutoTagThread(QtCore.QThread):  # TODO: re-check thread semantics. Specifi
                     return
 
                 if ca.is_writable():
-                    success, match_results = self.identify_and_tag_single_archive(ca, match_results)
+                    result, match_results = self.identify_and_tag_single_archive(ca, match_results)
                     if self.canceled:
                         return
 
-                    if success and self.config.internal__remove_archive_after_successful_match:
+                    if result.status == Status.success and self.config.internal__remove_archive_after_successful_match:
                         archives_to_remove.append(ca)
         finally:
             self.autoTagComplete.emit(match_results, archives_to_remove)
