@@ -2052,7 +2052,9 @@ class TaggerWindow(QtWidgets.QMainWindow):
 
         matchdlg.open()
         matchdlg.finished.connect(self._reload_page)
-        matchdlg.matched_files.connect(self.fileSelectionList.remove_archive_list)
+        # Only take the tagged archives off the list when the user asked for that in the Auto-Tag window
+        if config.internal__remove_archive_after_successful_match:
+            matchdlg.matched_files.connect(self.fileSelectionList.remove_archive_list)
 
     def _reload_page(self) -> None:
         self.fileSelectionList.update_selected_rows()
