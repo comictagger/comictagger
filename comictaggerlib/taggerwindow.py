@@ -1501,22 +1501,43 @@ class TaggerWindow(QtWidgets.QMainWindow):
         qmsg.setInformativeText(
             "This will create a duplicate credit entry. Would you like to merge the entries, or create a duplicate?"
         )
-        qmsg.addButton("Merge", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
-        qmsg.addButton("Duplicate", QtWidgets.QMessageBox.ButtonRole.ActionRole)
-
-        def _merge(credit: Credit, row: int, existing: int) -> None:
-            self.twCredits.removeRow(row)
-            self._update_credit(credit, existing)
-
-        qmsg.accepted.connect(functools.partial(_merge, credit, row, dupe_index))
-        qmsg.finished.connect(functools.partial(self._credit_finished, credit=credit, row=row))
+        merge = qmsg.addButton("Merge", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        duplicate = qmsg.addButton("Duplicate", QtWidgets.QMessageBox.ButtonRole.ActionRole)
+        qmsg.finished.connect(
+            functools.partial(
+                self._credit_finished,
+                credit=credit,
+                row=row,
+                existing=dupe_index,
+                qmsg=qmsg,
+                merge=merge,
+                duplicate=duplicate,
+            )
+        )
 
         qmsg.show()
 
-    def _credit_finished(self, code: int, *, credit: Credit, row: int) -> None:
-        if code in (QtWidgets.QDialog.DialogCode.Rejected, QtWidgets.QDialog.DialogCode.Accepted):
-            return
-        self._update_credit(credit, row)
+    def _credit_finished(
+        self,
+        code: int,
+        *,
+        credit: Credit,
+        row: int,
+        existing: int,
+        qmsg: QtWidgets.QMessageBox,
+        merge: QtWidgets.QAbstractButton,
+        duplicate: QtWidgets.QAbstractButton,
+    ) -> None:
+        # The finished code for a custom button is not a DialogCode, so check which button was clicked
+        clicked = qmsg.clickedButton()
+        if clicked is merge:
+            self.twCredits.removeRow(row)
+            # removing the edited row moves every row below it up by one
+            if existing > row:
+                existing -= 1
+            self._update_credit(credit, existing)
+        elif clicked is duplicate:
+            self._update_credit(credit, row)
 
     def _credit_added(self, credit: Credit) -> None:
         dupe_index = self.get_dupe_credit(None, credit.role, credit.person)
@@ -1534,16 +1555,36 @@ class TaggerWindow(QtWidgets.QMainWindow):
         qmsg.setInformativeText(
             "This will create a duplicate credit entry. Would you like to merge the entries, or create a duplicate?"
         )
-        qmsg.addButton("Merge", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
-        qmsg.addButton("Duplicate", QtWidgets.QMessageBox.ButtonRole.ActionRole)
-        qmsg.accepted.connect(functools.partial(self._update_credit, credit, dupe_index))
-        qmsg.finished.connect(functools.partial(self._credit_added_finished, credit=credit))
+        merge = qmsg.addButton("Merge", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        duplicate = qmsg.addButton("Duplicate", QtWidgets.QMessageBox.ButtonRole.ActionRole)
+        qmsg.finished.connect(
+            functools.partial(
+                self._credit_added_finished,
+                credit=credit,
+                existing=dupe_index,
+                qmsg=qmsg,
+                merge=merge,
+                duplicate=duplicate,
+            )
+        )
         qmsg.show()
 
-    def _credit_added_finished(self, code: int, *, credit: Credit) -> None:
-        if code in (QtWidgets.QDialog.DialogCode.Rejected, QtWidgets.QDialog.DialogCode.Accepted):
-            return
-        self._add_credit(credit)
+    def _credit_added_finished(
+        self,
+        code: int,
+        *,
+        credit: Credit,
+        existing: int,
+        qmsg: QtWidgets.QMessageBox,
+        merge: QtWidgets.QAbstractButton,
+        duplicate: QtWidgets.QAbstractButton,
+    ) -> None:
+        # The finished code for a custom button is not a DialogCode, so check which button was clicked
+        clicked = qmsg.clickedButton()
+        if clicked is merge:
+            self._update_credit(credit, existing)
+        elif clicked is duplicate:
+            self._add_credit(credit)
 
     def remove_credit(self) -> None:
         row = self.twCredits.currentRow()
