@@ -244,8 +244,9 @@ class RenameWindow(QtWidgets.QDialog):
                 if not comic[0].is_writable(check_archive_status=False):
                     continue
 
-                new_name = utils.unique_file(full_path)
+                new_name = full_path
                 try:
+                    new_name = utils.unique_file(full_path)
                     comic[0].rename(new_name)
                 except OSError as e:
                     logger.exception("Failed to rename comic archive: %s", comic[0].path)
